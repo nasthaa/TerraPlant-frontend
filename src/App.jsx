@@ -22,6 +22,7 @@ import SimulatorPage from "./pages/SimulatorPage";
 import ImportancePage from "./pages/ImportancePage";
 import DatasetPage from "./pages/DatasetPage";
 import MetricsPage from "./pages/MetricsPage";
+import { EMPTY_ANSWERS, firstIncompleteStep } from "./data/simulatorSteps";
 
 const TABS = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -54,22 +55,12 @@ export default function App() {
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
 
-  const [answers, setAnswers] = useState({
-    temp: "Sedang",
-    hum: "Lembap",
-    rain: "Cukup Sering",
-    water: "Irigasi Teratur",
-    soilType: "Sawah",
-    lime: "Pernah Sekali",
-    weed: "Rumput Teki",
-    leafColor: "Hijau Segar Standar",
-    kSymptom: "Tidak Pernah",
-    organic: "Rutin Tiap Musim",
-    urea: "Sesuai Anjuran",
-    fosfor: "Sesuai Anjuran",
-    pSymptom: "Tidak Pernah",
-    kalium: "Sesuai Anjuran",
-  });
+  const [answers, setAnswers] = useState(EMPTY_ANSWERS);
+
+  const handleSetAnswers = (updater) => {
+    setError("");
+    setAnswers(updater);
+  };
 
   useEffect(() => {
     apiClient.fetchHealth().then(() => setBackendOnline(true)).catch(() => setBackendOnline(false));
@@ -80,6 +71,13 @@ export default function App() {
 
   const handleRunPrediction = async () => {
     setError("");
+    const incompleteStep = firstIncompleteStep(answers);
+    if (incompleteStep) {
+      setSimStep(incompleteStep);
+      handleTabChange("simulator");
+      setError("Lengkapi semua pertanyaan di simulator terlebih dahulu.");
+      return;
+    }
     setLoading(true);
     try {
       const res = await apiClient.predictCrop(estimatedFeatures);
@@ -106,6 +104,7 @@ export default function App() {
   };
 
   const handleReset = () => {
+    setAnswers(EMPTY_ANSWERS);
     setPrediction(null);
     setSimStep(1);
     setError("");
@@ -184,7 +183,7 @@ export default function App() {
               simStep={simStep}
               setSimStep={setSimStep}
               answers={answers}
-              setAnswers={setAnswers}
+              setAnswers={handleSetAnswers}
               estimatedFeatures={estimatedFeatures}
               prediction={prediction}
               loading={loading}

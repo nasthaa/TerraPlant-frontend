@@ -18,6 +18,7 @@ import {
   NPK_QUESTIONS,
   PH_QUESTIONS,
 } from "../data/questionnaireConfig";
+import { canOpenStep, isStepComplete } from "../data/simulatorSteps";
 
 export default function SimulatorPage({
   simStep,
@@ -56,11 +57,17 @@ export default function SimulatorPage({
           { step: 2, label: "LANGKAH 2", title: "Keasaman Tanah (pH)" },
           { step: 3, label: "LANGKAH 3", title: "Kesuburan Tanah (N, P, K)" },
           { step: 4, label: "EVALUASI", title: "Hasil Analisis" },
-        ].map((s) => (
+        ].map((s) => {
+          const unlocked = canOpenStep(answers, s.step);
+          const done = s.step < 4 && isStepComplete(answers, s.step);
+          return (
           <button
             key={s.step}
-            className={`sim-step ${simStep === s.step ? "active" : ""}`}
+            type="button"
+            className={`sim-step ${simStep === s.step ? "active" : ""} ${done ? "done" : ""}`}
             onClick={() => setSimStep(s.step)}
+            disabled={!unlocked}
+            title={unlocked ? undefined : "Lengkapi langkah sebelumnya dulu"}
           >
             <div className="sim-step-circle">
               {s.step === 4 ? <CheckCircle2 size={16} /> : s.step}
@@ -70,7 +77,8 @@ export default function SimulatorPage({
               <div className="sim-step-title">{s.title}</div>
             </div>
           </button>
-        ))}
+          );
+        })}
       </div>
 
       {simStep === 1 && (
@@ -106,8 +114,15 @@ export default function SimulatorPage({
               </div>
             ))}
           </div>
-          <div style={{ display: "flex", justifyContent: "flex-end" }}>
-            <button className="btn btn-primary" onClick={() => setSimStep(2)}>
+          <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 12 }}>
+            {!isStepComplete(answers, 1) && (
+              <span className="step-hint">Pilih satu jawaban di setiap pertanyaan untuk melanjutkan.</span>
+            )}
+            <button
+              className="btn btn-primary"
+              onClick={() => setSimStep(2)}
+              disabled={!isStepComplete(answers, 1)}
+            >
               Lanjut ke Bagian B: Keasaman Tanah
               <ArrowRight size={15} />
             </button>
@@ -180,12 +195,19 @@ export default function SimulatorPage({
               </div>
             </div>
           </div>
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
             <button className="btn btn-outline" onClick={() => setSimStep(1)}>
               <ArrowLeft size={15} />
               Kembali ke Bagian A: Kondisi Iklim
             </button>
-            <button className="btn btn-primary" onClick={() => setSimStep(3)}>
+            {!isStepComplete(answers, 2) && (
+              <span className="step-hint">Pilih satu jawaban di setiap pertanyaan untuk melanjutkan.</span>
+            )}
+            <button
+              className="btn btn-primary"
+              onClick={() => setSimStep(3)}
+              disabled={!isStepComplete(answers, 2)}
+            >
               Lanjut ke Bagian C: Kesuburan Tanah
               <ArrowRight size={15} />
             </button>
@@ -331,12 +353,19 @@ export default function SimulatorPage({
               </div>
             </div>
           </div>
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
             <button className="btn btn-outline" onClick={() => setSimStep(2)}>
               <ArrowLeft size={15} />
               Kembali ke Bagian B
             </button>
-            <button className="btn btn-primary" onClick={onRunPrediction} disabled={loading}>
+            {!isStepComplete(answers, 3) && (
+              <span className="step-hint">Pilih satu jawaban di setiap pertanyaan untuk melanjutkan.</span>
+            )}
+            <button
+              className="btn btn-primary"
+              onClick={onRunPrediction}
+              disabled={loading || !isStepComplete(answers, 3)}
+            >
               <Sparkles size={15} />
               {loading ? "Memproses..." : "Hitung & Jalankan Inferensi"}
             </button>
